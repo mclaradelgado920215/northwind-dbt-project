@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  # 1. Tabla de Hechos Principal
+  - name: fct_order_details
+    description: "Order transactions."
+    tests:
+      # PRUEBA: La fecha de envío no puede ser anterior a la del pedido
+      - dbt_utils.expression_is_true:
+          expression: "shipped_date >= order_date"
+          name: check_shipping_order_dates
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: product_id
+        tests:
+          - not_null
+      - name: quantity
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+      - name: unit_price
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+  # 2. Dimensión de Clientes (Copo de Nieve)
+  - name: dim_customers
+    description: "Datos maestros de clientes incluyendo su demografía."
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+
+  # 3. Dimensión de Empleados
+  - name: dim_employees
+    description: "Datos maestros de los empleados."
+    columns:
+      - name: employee_id
+        tests:
+          - unique
+          - not_null
+
+  # 4. Dimensión de Productos
+  - name: dim_products
+    description: "Características intrínsecas de los productos."
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
